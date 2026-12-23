@@ -1,0 +1,2 @@
+First release: the sync at start, on a schedule and on POST /trigger from
+Directus, with the commands sync_once and sync_health.

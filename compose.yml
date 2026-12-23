@@ -1,0 +1,54 @@
+---
+version: "3.8"
+
+# No Traefik route: POST /trigger and GET /health are reachable only from the
+# proxy network, where Directus calls the trigger.
+services:
+  app:
+    image: ghcr.io/aileoia/masterdata-authentik-sync:0.1.0
+    entrypoint: /abra-entrypoint.sh
+    command: ["serve"]
+    environment:
+      - DIRECTUS_DOMAIN
+      - DIRECTUS_EMAIL
+      - AUTHENTIK_DOMAIN
+      - SCIM_SOURCE
+      - SYNC_INTERVAL
+      - TRIGGER_DELAY
+      - DIRECTUS_PASSWORD_FILE=/run/secrets/directus_password
+      - SCIM_TOKEN_FILE=/run/secrets/scim_token
+    secrets:
+      - directus_password
+      - scim_token
+    configs:
+      - source: entrypoint
+        target: /abra-entrypoint.sh
+        mode: 0555
+    networks:
+      - proxy
+    deploy:
+      labels:
+        - "coop-cloud.${STACK_NAME}.version=0.1.0+0.1.0"
+    healthcheck:
+      test: ["CMD", "/abra-entrypoint.sh", "health"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 30s
+
+networks:
+  proxy:
+    external: true
+
+secrets:
+  directus_password:
+    name: ${STACK_NAME}_directus_password_${SECRET_DIRECTUS_PASSWORD_VERSION}
+    external: true
+  scim_token:
+    name: ${STACK_NAME}_scim_token_${SECRET_SCIM_TOKEN_VERSION}
+    external: true
+
+configs:
+  entrypoint:
+    name: ${STACK_NAME}_entrypoint_${ENTRYPOINT_VERSION}
+    file: entrypoint.sh
