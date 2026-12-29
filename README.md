@@ -1,6 +1,6 @@
 # masterdata-authentik-sync
 
-> One-way provisioning of association master data from Directus into
+> One-way provisioning of association master data from Grist into
 > Authentik over SCIM.
 
 <!-- metadata -->
@@ -16,28 +16,30 @@
 
 <!-- endmetadata -->
 
-The service reads persons and groups from Directus and writes users and
-groups to an Authentik SCIM source. It runs once at start, every
-`SYNC_INTERVAL` seconds, and shortly after Directus calls
+The service reads persons and groups from Grist and writes users and groups
+to an Authentik SCIM source. It runs once at start, every `SYNC_INTERVAL`
+seconds, and shortly after a Grist webhook calls
 `POST http://<stack name>_app:8000/trigger` over the proxy network. It has no
 public route and keeps no data.
+
+Grist is reached through the gate in front of it, a service named `gate` that
+listens on port 8484 in Grist's stack, never directly.
 
 ## Before deploying
 
 - Authentik has a SCIM source with the slug `SCIM_SOURCE` whose token is the
   value of this app's secret `scim_token`.
-- Directus has the user `DIRECTUS_EMAIL` with the password of this app's
-  secret `directus_password`, and a policy that may read the master-data
-  collections.
+- Grist has a service account that may only read the master data; its API key
+  is this app's secret `grist_api_key`. Only Grist can make the key.
 - Both apps are deployed on the same server, on the `proxy` network.
 
 ## Quick start
 
 ```sh
 abra app new github.com/aileoia/masterdata-authentik-sync-recipe
-abra app config <domain>     # DIRECTUS_DOMAIN, AUTHENTIK_DOMAIN, DIRECTUS_EMAIL
+abra app config <domain>     # GRIST_DOMAIN, AUTHENTIK_DOMAIN
 abra app secret insert <domain> scim_token v1 <the SCIM source's token>
-abra app secret generate <domain> directus_password v1
+abra app secret insert <domain> grist_api_key v1 <the service account's API key>
 abra app deploy <domain>
 abra app cmd <domain> app sync_once --dry-run
 ```
